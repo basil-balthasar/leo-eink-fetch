@@ -6,9 +6,9 @@
  * @date      2026-07-09
  *
  */
-#define EPD_PWR_EN              (12)    // Only V2.4 Version , v2.3.1 version not have this pin
-#define BUTTON_1                (39)
-#define ADC_PIN                 (35)
+#define EPD_PWR_EN (12) // Only V2.4 Version , v2.3.1 version not have this pin
+#define BUTTON_1 (39)
+#define ADC_PIN (35)
 
 #include <SD.h>
 #include <FS.h>
@@ -21,12 +21,12 @@
 // GxEPD2 display selection (uncomment ONE and set its PANEL_NAME)
 
 // DEPG0213BN 122x250, SSD1680, TTGO T5 2.13 V2.4 (FPC-7528B)
-#define PANEL_NAME "DEPG0213BN"
-GxEPD2_BW<GxEPD2_213_BN, GxEPD2_213_BN::HEIGHT> display(GxEPD2_213_BN(/*CS=5*/ 5, /*DC=*/ 17, /*RST=*/ 16, /*BUSY=*/ 4));
+// #define PANEL_NAME "DEPG0213BN"
+// GxEPD2_BW<GxEPD2_213_BN, GxEPD2_213_BN::HEIGHT> display(GxEPD2_213_BN(/*CS=5*/ 5, /*DC=*/ 17, /*RST=*/ 16, /*BUSY=*/ 4));
 
 // GDEY0213B74 122x250, SSD1680, (FPC-A002 20.04.08)
-// #define PANEL_NAME "GDEM0213B74"
-// GxEPD2_BW<GxEPD2_213_B74, GxEPD2_213_B74::HEIGHT> display(GxEPD2_213_B74(/*CS=5*/ 5, /*DC=*/ 17, /*RST=*/ 16, /*BUSY=*/ 4)); // GDEM0213B74 122x250, SSD1680
+#define PANEL_NAME "GDEM0213B74"
+GxEPD2_BW<GxEPD2_213_B74, GxEPD2_213_B74::HEIGHT> display(GxEPD2_213_B74(/*CS=5*/ 5, /*DC=*/17, /*RST=*/16, /*BUSY=*/4)); // GDEM0213B74 122x250, SSD1680
 
 U8G2_FOR_ADAFRUIT_GFX u8g2Fonts;
 
@@ -50,12 +50,16 @@ int scanWiFi()
     int n = WiFi.scanNetworks();
 
     Serial.println("Scan done");
-    if (n == 0) {
+    if (n == 0)
+    {
         Serial.println("No networks found");
-    } else {
+    }
+    else
+    {
         Serial.print(n);
         Serial.println(" networks found");
-        for (int i = 0; i < n; ++i) {
+        for (int i = 0; i < n; ++i)
+        {
             Serial.print(i + 1);
             Serial.print(": ");
             Serial.print(WiFi.SSID(i));
@@ -85,15 +89,18 @@ void drawWiFiIcon(int16_t x, int16_t y, int8_t bars)
     display.drawPixel(x + 6, y + 2, GxEPD_BLACK);
 
     /* Bar 1 (weakest) */
-    if (bars >= 1) {
+    if (bars >= 1)
+    {
         display.fillRect(x + 3, y + 4, 3, 2, GxEPD_BLACK);
     }
     /* Bar 2 (medium) */
-    if (bars >= 2) {
+    if (bars >= 2)
+    {
         display.fillRect(x + 1, y + 6, 7, 2, GxEPD_BLACK);
     }
     /* Bar 3 (strong) */
-    if (bars >= 3) {
+    if (bars >= 3)
+    {
         display.fillRect(x - 1, y + 8, 11, 2, GxEPD_BLACK);
     }
 }
@@ -129,7 +136,8 @@ void showScanningScreen()
 
     display.setFullWindow();
     display.firstPage();
-    do {
+    do
+    {
         display.fillScreen(GxEPD_WHITE);
 
         /* Title */
@@ -174,11 +182,13 @@ void showScanningScreen()
 uint16_t readBatteryVoltage()
 {
     uint32_t sum = 0;
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < 16; i++)
+    {
         sum += analogReadMilliVolts(ADC_PIN);
     }
-    uint16_t voltage = (sum / 16) * 2;   // voltage divider ratio = 2
-    if (voltage > 4200) voltage = 4200;  // clamp to max LiPo voltage
+    uint16_t voltage = (sum / 16) * 2; // voltage divider ratio = 2
+    if (voltage > 4200)
+        voltage = 4200; // clamp to max LiPo voltage
     return voltage;
 }
 
@@ -201,7 +211,8 @@ int16_t drawDashboardFull(int wifiCount, bool sdReady, uint16_t batteryMv)
 
     display.setFullWindow();
     display.firstPage();
-    do {
+    do
+    {
         display.fillScreen(GxEPD_WHITE);
 
         int16_t curY = 4;
@@ -223,39 +234,50 @@ int16_t drawDashboardFull(int wifiCount, bool sdReady, uint16_t batteryMv)
         curY += 14;
 
         u8g2Fonts.setFont(u8g2_font_5x7_tf);
-        if (wifiCount == 0) {
+        if (wifiCount == 0)
+        {
             u8g2Fonts.setCursor(8, curY + 6);
             u8g2Fonts.print("No networks found");
             curY += 10;
-        } else {
+        }
+        else
+        {
             String countStr = "Found " + String(wifiCount) + " network" + (wifiCount > 1 ? "s" : "");
             u8g2Fonts.setCursor(8, curY + 6);
             u8g2Fonts.print(countStr);
             curY += 10;
 
             int showCount = min(wifiCount, 4);
-            for (int i = 0; i < showCount; i++) {
+            for (int i = 0; i < showCount; i++)
+            {
                 String ssid = WiFi.SSID(i);
                 int rssi = WiFi.RSSI(i);
                 bool encrypted = WiFi.encryptionType(i) != WIFI_AUTH_OPEN;
 
                 int8_t sigBars = 1;
-                if (rssi > -50) sigBars = 3;
-                else if (rssi > -70) sigBars = 2;
+                if (rssi > -50)
+                    sigBars = 3;
+                else if (rssi > -70)
+                    sigBars = 2;
 
                 int16_t barX = 8;
-                for (int b = 0; b < 3; b++) {
+                for (int b = 0; b < 3; b++)
+                {
                     int16_t barH = 2 + b;
                     int16_t barY = curY + 8 - barH;
-                    if (b < sigBars) {
+                    if (b < sigBars)
+                    {
                         display.fillRect(barX + b * 3, barY, 2, barH, GxEPD_BLACK);
-                    } else {
+                    }
+                    else
+                    {
                         display.drawRect(barX + b * 3, barY, 2, barH, GxEPD_BLACK);
                     }
                 }
 
                 u8g2Fonts.setCursor(20, curY + 6);
-                if (ssid.length() > 18) ssid = ssid.substring(0, 17) + "~";
+                if (ssid.length() > 18)
+                    ssid = ssid.substring(0, 17) + "~";
                 u8g2Fonts.print(ssid);
                 u8g2Fonts.setCursor(screenW - 14, curY + 6);
                 u8g2Fonts.print(encrypted ? "L" : " ");
@@ -263,7 +285,8 @@ int16_t drawDashboardFull(int wifiCount, bool sdReady, uint16_t batteryMv)
                 u8g2Fonts.print(String(rssi) + "dB");
                 curY += 10;
             }
-            if (wifiCount > 4) {
+            if (wifiCount > 4)
+            {
                 u8g2Fonts.setCursor(8, curY + 6);
                 u8g2Fonts.print("... and " + String(wifiCount - 4) + " more");
                 curY += 10;
@@ -281,11 +304,14 @@ int16_t drawDashboardFull(int wifiCount, bool sdReady, uint16_t batteryMv)
         u8g2Fonts.print("SD Card");
         curY += 14;
         u8g2Fonts.setFont(u8g2_font_5x7_tf);
-        if (sdReady) {
+        if (sdReady)
+        {
             float sizeGB = SD.cardSize() / 1024.0 / 1024.0 / 1024.0;
             u8g2Fonts.setCursor(8, curY + 6);
             u8g2Fonts.print("Ready  " + String(sizeGB, 1) + " GB");
-        } else {
+        }
+        else
+        {
             u8g2Fonts.setCursor(8, curY + 6);
             u8g2Fonts.print("Not detected");
         }
@@ -353,7 +379,8 @@ void updateBatteryPartial(uint16_t voltageMv, int remainingSec, int16_t regionY)
     int16_t regionH = screenH - regionY;
     display.setPartialWindow(0, regionY, screenW, regionH);
     display.firstPage();
-    do {
+    do
+    {
         display.fillRect(0, regionY, screenW, regionH, GxEPD_WHITE);
 
         /* ---- Battery label ---- */
@@ -382,7 +409,8 @@ void updateBatteryPartial(uint16_t voltageMv, int remainingSec, int16_t regionY)
         int16_t barW = screenW - barMargin * 2;
         int16_t barFillW = (barW * remainingSec) / 30;
         display.drawRect(barMargin, barY, barW, barH, GxEPD_BLACK);
-        if (barFillW > 0) {
+        if (barFillW > 0)
+        {
             display.fillRect(barMargin + 1, barY + 1, barFillW - 1, barH - 1, GxEPD_BLACK);
         }
 
@@ -395,7 +423,6 @@ void updateBatteryPartial(uint16_t voltageMv, int remainingSec, int16_t regionY)
     } while (display.nextPage());
     display.nextPageToPrevious();
 }
-
 
 void setup()
 {
@@ -436,11 +463,13 @@ void setup()
 
 void loop()
 {
-    if (loopCount >= 30) {
+    if (loopCount >= 30)
+    {
         /* Clear screen before sleep */
         display.setFullWindow();
         display.firstPage();
-        do {
+        do
+        {
             display.fillScreen(GxEPD_WHITE);
         } while (display.nextPage());
 
@@ -451,7 +480,8 @@ void loop()
         esp_deep_sleep_start();
     }
 
-    if (millis() - interval > 1000) {
+    if (millis() - interval > 1000)
+    {
         loopCount++;
         interval = millis();
 
@@ -462,4 +492,3 @@ void loop()
         updateBatteryPartial(batteryMv, remainingSec, g_voltageY);
     }
 }
-
