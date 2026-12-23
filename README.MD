@@ -1,4 +1,4 @@
-# WiFi Image Fetch
+# leo-eink-fetch
 
 Downloads `current.bin` from your HTTPS webserver using HTTP Basic Auth and
 displays it on the LilyGo T5 **2.66"** e-paper (152×296, `DEPG0266BN`).

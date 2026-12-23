@@ -332,7 +332,7 @@ bool fetchCurrentImage(uint8_t *out, size_t outSize, String &error)
     http.setConnectTimeout(FETCH_CONNECT_TIMEOUT_MS);
     http.setTimeout(FETCH_READ_TIMEOUT_MS);
     http.begin(client, EINK_IMAGE_URL);
-    http.setUserAgent("LilyGo-T5-EPaper-ImageFetch/1.0");
+    http.setUserAgent("leo-eink-fetch/1.0");
     http.addHeader("Accept", "application/octet-stream");
     http.addHeader("Cache-Control", "no-cache");
     http.setAuthorization(EINK_USER, EINK_PASS);
