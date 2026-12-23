@@ -1,150 +1,106 @@
+# WiFi Image Fetch
 
-<div align="center" markdown="1">
-  <img src=".github/LilyGo_logo.png" alt="LilyGo logo" width="100"/>
-</div>
+Downloads `current.bin` from your HTTPS webserver using HTTP Basic Auth and
+displays it on the LilyGo T5 **2.66"** e-paper (152×296, `DEPG0266BN`).
 
-<h1 align="center">LilyGo T5 2.13 E-Paper</h1>
+The image is a raw 1-bit frame:
 
-### Product
+- Exactly **5624 bytes**
+- 152 × 296 pixels, 1 bit per pixel
+- 19 bytes per row, 296 rows
+- MSB first; pixel 0 = top-left = bit 7 of byte 0
+- `1` = black, `0` = white
 
-| Product           | SOC   | Flash         | PSRAM |
-| ----------------- | ----- | ------------- | ----- |
-| [T5 2.13 Inch][1] | ESP32 | 4MB(Quad-SPI) | N.A   |
+The optional `current.png` preview is not used by the ESP32.
 
-[1]: https://lilygo.cc/products/t5-v2-3-1
+## Setup
 
+Copy the example secrets file into `src/` and fill in your values:
 
-<h2 align="left">Quick Start</h2>
+```sh
+cp src/secrets.h.example src/secrets.h
+```
 
+`secrets.h` is gitignored. Never commit real WiFi or HTTP Basic Auth credentials.
 
-### PlatformIO Quick Start
+```cpp
+static const struct
+{
+    const char *ssid;
+    const char *password;
+} WIFI_NETWORKS[] = {
+    {"HOME_WIFI_SSID", "HOME_WIFI_PASSWORD"},
+    {"WORK_WIFI_SSID", "WORK_WIFI_PASSWORD"},
+};
+#define WIFI_NETWORK_COUNT (sizeof(WIFI_NETWORKS) / sizeof(WIFI_NETWORKS[0]))
 
-1. Install the **CH9102 USB bridge** driver for the first time.
-   * [Windows](https://www.wch-ic.com/downloads/CH343SER_ZIP.html)
-   * [Mac OS](https://www.wch-ic.com/downloads/CH34XSER_MAC_ZIP.html)
-2. Install [Visual Studio Code](https://code.visualstudio.com/) and [Python](https://www.python.org/)
-3. Search for the `PlatformIO` plugin in the `Visual Studio Code` extension and install it.
-4. After the installation is complete, restart `Visual Studio Code`.
-5. Select `File` -> `Open Folder` in the upper left corner, then select the `LilyGo-T5-Epaper-Series` directory.
-6. Wait for the installation of third-party dependent libraries to complete.
-7. Click on the `platformio.ini` file.
-8. Uncomment one of the `src_dir = xxxx` lines so that only one is active. For example, to enable `src_dir = examples/Factory`, remove the leading `;` and save the file.
-9. Click the (checkmark) symbol in the lower left corner to compile.
-10. Connect the board to the computer via Micro-USB.
-11. Click (arrow) to upload firmware.
-12. Click (plug symbol) to monitor serial output.
-13. If the upload fails or the USB device keeps flashing, please check the **FAQ** below.
+#define EINK_IMAGE_URL "https://www.your-domain.ch/eink/current.bin"
+#define EINK_USER "YOUR_HTTP_BASIC_USER"
+#define EINK_PASS "YOUR_HTTP_BASIC_PASSWORD"
+```
 
+Replace `your-domain.ch` and, if different, the `/eink/` subfolder.
 
-### Arduino IDE Quick Start
+### TLS certificate
 
-1. Install the **CH9102 USB bridge** driver for the first time.
-   * [Windows](https://www.wch-ic.com/downloads/CH343SER_ZIP.html)
-   * [Mac OS](https://www.wch-ic.com/downloads/CH34XSER_MAC_ZIP.html)
-2. Install [Arduino IDE](https://www.arduino.cc/en/software).
-3. Install [Arduino ESP32](https://docs.espressif.com/projects/arduino-esp32/en/latest/).
-4. Copy all folders in the `lib` directory to the `Sketchbook location` directory.
-   How to find your library path, [see here](https://support.arduino.cc/hc/en-us/articles/4415103213714-Find-sketches-libraries-board-cores-and-other-files-on-your-computer).
-   * Windows: `C:\Users\%USERNAME%\Documents\Arduino\libraries`
-   * MacOS: `$HOME/Documents/Arduino/libraries`
-   * Linux: `$HOME/Arduino/libraries`
-5. Open the corresponding example:
-   * Open the downloaded `LilyGo-T5-Epaper-Series`
-   * Open `examples`
-   * Select the sample file ending with `.ino`
-6. In Arduino IDE, select the board and settings as shown below:
+Preferred: paste the root CA certificate for the Hostpoint HTTPS certificate
+into `secrets.h` as `EINK_CA_CERT`.
 
-   | Name                                 | Value                                |
-   | ------------------------------------ | ------------------------------------ |
-   | Board                                | **ESP32 Dev Module**                 |
-   | Port                                 | Your port                            |
-   | CPU Frequency                        | 240MHz(WiFi/BT)                      |
-   | Core Debug Level                     | None                                 |
-   | Erase All Flash Before Sketch Upload | Disable                              |
-   | Events Run On                        | Core1                                |
-   | Flash Frequency                      | 80MHz                                |
-   | Flash Mode                           | QIO                                  |
-   | Flash Size                           | **4MB(32Mb)**                        |
-   | JTAG Adapter                         | Disabled                             |
-   | Arduino Runs On                      | Core1                                |
-   | Partition Scheme                     | **Huge APP (3MB No OTA/1MB SPIFFS)** |
-   | PSRAM                                | **Disable**                          |
-   | Upload Speed                         | 921600                               |
-   | Programmer                           | **Esptool**                          |
+For initial testing only, you can instead enable:
 
-7. At the top of the sketch, select the screen model you are using: **DEPG0213BN** (default) or **GDEY0213B74**. Uncomment the corresponding line and comment out the other.
+```cpp
+#define EINK_ALLOW_INSECURE_TESTING 1
+```
 
-### Pins Map
+`WiFiClientSecure::setInsecure()` is used only in that mode. Do not enable both
+options at once.
 
-| Name                  | GPIO NUM   |
-| --------------------- | ---------- |
-| Display power control | 12         |
-| Display MISO          | No Connect |
-| Display MOSI          | 23         |
-| Display SCLK          | 18         |
-| Display DC            | 17         |
-| Display BUSY          | 4          |
-| Display RST           | 16         |
-| Display CS            | 5          |
-| SD SCK                | 14         |
-| SD MISO               | 2          |
-| SD MOSI               | 15         |
-| SD CS                 | 13         |
-| Battery ADC Pin       | 35         |
-| Button BOOT           | 0          |
-| Button 1              | 39         |
+## Build / flash
 
-* (Display power control) GPIO12 Only V2.4 Version , v2.3.1 version not have this pin
+The sketch lives in `src/` (PlatformIO's default source directory), and the
+required libraries are in `lib/`. Build and upload as usual, e.g.:
 
-> [!IMPORTANT]
-> The ESP32 uses IO2 as the SD card CS pin. You cannot upload software when the SD card is inserted, so remove the SD card before uploading.
+```sh
+pio run -t upload
+```
 
-### Electrical Parameters
+## Fetch behavior
 
-| Feature           | Details                                                  |
-| ----------------- | -------------------------------------------------------- |
-| USB Input Voltage | 4.8V - 5.5V                                              |
-| Charge            | TP4054                                                   |
-| Charge Current    | 500mA (Fixed)                                            |
-| Battery Voltage   | Single-cell rechargeable Li-ion/LiPo (4.2 V full-charge) |
-| Battery Connector | [MX 1.25mm][6]                                           |
+The sketch:
 
-[6]: https://dghonshi.com/productinfo/1152005.html
+1. Scans for WiFi networks and connects to the first configured network found in range (falls back to trying all configured networks directly, which also covers hidden SSIDs).
+2. Creates `WiFiClientSecure` and `HTTPClient`.
+3. Calls `http.setAuthorization(EINK_USER, EINK_PASS)`.
+4. Performs an HTTPS `GET`.
+5. Accepts only HTTP 200.
+6. Requires `Content-Length: 5624`.
+7. Streams the body into `static uint8_t frameBuffer[5624]` and fails on a short read.
+8. Prints the CRC32 (polynomial `0xEDB88320`) of the received bytes.
+9. Calls `renderFrame(frameBuffer)` unchanged — no inversion.
 
-> \[!IMPORTANT]
->
-> Do not use or charge LiFePO4 batteries, or any battery with a full-charge voltage other than 4.2 V, in this device. This device supports only single-cell rechargeable Li-ion/LiPo batteries with a 4.2 V full-charge voltage.
->
+Serial errors are explicit for 401, 404, wrong size, missing Content-Length,
+connection timeout, and short reads.
 
-### FAQ
+## Panel wiring
 
-- **What is the device's sleep current?**
-   1. With the screen power completely off, the external wake-up rate of the ESP32 is approximately 30uA. A complete record of this can be found [here](./examples/DeepSleep/README.MD)
+The default uses the known TTGO T5 2.66 pin map:
 
-- **Can't upload any sketch? Please enter upload mode manually.**
-  1. Connect the board via the USB cable.
-  2. Press and hold the BOOT button.
-  3. While holding BOOT, press the RST button.
-  4. Release the RST button.
-  5. Release the BOOT button.
-  6. Upload the sketch.
+```cpp
+#define PANEL_WIRING PANEL_WIRING_TTGO_266  // CS=5, DC=19, RST=4, BUSY=34
+```
 
-### Resources
+If the display stays blank, change it to:
 
-* [PCB Dimensions](./dimensions/T5_2.13.dxf)
-* [PCB Step](./dimensions/LILYGO_T5%202.13.stp)
-* [V2.3 Schematic](./schematic/T5_2.3.pdf)
-* [V2.4 Schematic](./schematic/T5_2.4.pdf)
-* [Cases from users](https://www.printables.com/search/models?ctx=models&q=TTGO+T5)
+```cpp
+#define PANEL_WIRING PANEL_WIRING_LILYGO_REPO  // CS=5, DC=17, RST=16, BUSY=4
+```
 
-### Hardware Revision
+## CRC32
 
-#### V2.4
+After a successful fetch, Serial prints:
 
-* Added GPIO12 control for screen power; improved deep-sleep power consumption (deep-sleep draw is approximately 30µA).
-* Added a BOOT button to allow manual entry into download mode if the automatic download circuit fails.
-* Optimized WiFi antenna for better WiFi performance.
+```text
+[fetch] OK: 5624 bytes, CRC32: 0x1234ABCD
+```
 
-#### V2.3.1
-
-* Initial version
+Compare this value with the CRC32 shown by your web tool.
